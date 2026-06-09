@@ -1,0 +1,272 @@
+﻿@page
+@model IndexModel
+@using System.Text.Json
+@using Core.Enums
+@{
+    ViewData["Title"] = "Inicio";
+    var isCandidate = User.IsInRole("Candidate");
+}
+
+@if (isCandidate)
+{
+    <section class="space-y-6">
+        <div data-reveal>
+            <h1 class="font-heading text-3xl font-extrabold text-stonegray-900">
+                Hola, @User.Identity?.Name
+            </h1>
+            <p class="mt-1.5 text-sm font-semibold text-stonegray-500">Estas son las ofertas TI activas. Encuentra tu próxima oportunidad.</p>
+        </div>
+
+        <form method="get" data-reveal class="flex flex-wrap gap-3">
+            <div class="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-stonegray-300 bg-white px-3 py-2">
+                <i data-lucide="search" class="h-4 w-4 shrink-0 text-stonegray-400"></i>
+                <input type="text" name="SearchTerm" value="@Model.SearchTerm"
+                       placeholder="Buscar por título, descripción o skill..."
+                       class="min-w-0 flex-1 bg-transparent text-sm font-semibold text-stonegray-900 outline-none placeholder:text-stonegray-400" />
+            </div>
+            <select name="WorkMode" class="rounded-lg border border-stonegray-300 bg-white px-3 py-2 text-sm font-semibold text-stonegray-700 outline-none">
+                @{
+                    var wmVal = Model.WorkMode;
+                }
+                <option value="">Modalidad</option>
+                <option value="0" selected="@(wmVal == WorkMode.Remote)">Remota</option>
+                <option value="1" selected="@(wmVal == WorkMode.OnSite)">Presencial</option>
+                <option value="2" selected="@(wmVal == WorkMode.Hybrid)">Híbrida</option>
+            </select>
+            <button type="submit" class="rounded-lg bg-salmon-600 px-4 py-2 text-sm font-extrabold text-white transition hover:bg-salmon-700">Buscar</button>
+            @if (!string.IsNullOrWhiteSpace(Model.SearchTerm) || Model.WorkMode.HasValue)
+            {
+                <a asp-page="/Index" class="rounded-lg border border-stonegray-300 px-4 py-2 text-sm font-bold text-stonegray-700 hover:border-salmon-300 hover:text-salmon-700">Limpiar</a>
+            }
+        </form>
+
+        @if (Model.Result.Items.Count == 0)
+        {
+            <div class="rounded-xl border border-stonegray-200 bg-white p-10 text-center" data-reveal>
+                <p class="text-sm font-semibold text-stonegray-500">No hay ofertas activas en este momento. Vuelve pronto.</p>
+            </div>
+        }
+        else
+        {
+            <p class="text-xs font-semibold text-stonegray-500" data-reveal>@Model.Result.TotalCount oferta@(Model.Result.TotalCount == 1 ? "" : "s") encontrada@(Model.Result.TotalCount == 1 ? "" : "s")</p>
+            <div class="grid gap-20 md:grid-cols-2" data-stagger-grid>
+                @foreach (var offer in Model.Result.Items)
+                {
+                    var cardJson = JsonSerializer.Serialize(new
+                    {
+                        id = offer.Id,
+                        publicId = offer.PublicId,
+                        title = offer.JobTitle,
+                        recruiter = offer.RecruiterName,
+                        workMode = offer.WorkModeLabel,
+                        salary = offer.SalaryLabel,
+                        endDate = offer.EndDate.ToString("dd/MM/yyyy"),
+                        description = offer.DescriptionPreview,
+                        skills = offer.Skills,
+                        hasApplied = offer.HasApplied
+                    });
+
+                    <article data-reveal data-interactive-card data-offer-view data-offer="@cardJson"
+                             role="button" tabindex="0"
+                             class="rounded-xl border border-stonegray-200 bg-white p-4 shadow-xl shadow-stonegray-300/20 transition duration-200 cursor-pointer">
+                        <div class="mb-3 flex items-center justify-between border-b border-stonegray-100 pb-3">
+                            <div>
+                                <p class="text-xs font-bold uppercase tracking-[0.12em] text-stonegray-500">Vacante destacada</p>
+                                <h2 class="font-heading text-xl font-bold text-stonegray-900">@offer.JobTitle</h2>
+                            </div>
+                            <span class="shrink-0 rounded-md bg-salmon-100 px-3 py-1 text-xs font-bold text-salmon-800">@offer.WorkModeLabel</span>
+                        </div>
+
+                        <p class="text-sm w-40 text-stonegray-600">@offer.SalaryLabel</p>
+
+                        <div class="mt-4 flex flex-wrap gap-2">
+                            @foreach (var skill in offer.Skills.Take(5))
+                            {
+                                <span class="rounded-md bg-stonegray-100 px-3 py-1 text-xs font-bold text-stonegray-700">@skill</span>
+                            }
+                            @if (offer.Skills.Count > 5)
+                            {
+                                <span class="rounded-md bg-stonegray-100 px-3 py-1 text-xs font-semibold text-stonegray-400">+@(offer.Skills.Count - 5)</span>
+                            }
+                        </div>
+
+                        @if (offer.HasApplied)
+                        {
+                            <span class="mt-3 inline-block rounded-md bg-salmon-100 px-2.5 py-1 text-xs font-bold text-salmon-800">Ya postulaste</span>
+                        }
+                    </article>
+                }
+            </div>
+
+            @if (Model.Result.TotalPages > 1)
+            {
+                <nav class="flex items-center justify-center gap-2" data-reveal>
+                    @if (Model.Result.HasPreviousPage)
+                    {
+                        <a asp-page="/Index" asp-route-page="@(Model.CurrentPage - 1)" asp-route-searchTerm="@Model.SearchTerm" asp-route-workMode="@((int?)Model.WorkMode)"
+                           class="rounded-lg border border-stonegray-300 px-3 py-1.5 text-sm font-bold text-stonegray-700 hover:border-salmon-300 hover:text-salmon-700">← Anterior</a>
+                    }
+                    <span class="text-sm font-semibold text-stonegray-600">Página @Model.Result.Page de @Model.Result.TotalPages</span>
+                    @if (Model.Result.HasNextPage)
+                    {
+                        <a asp-page="/Index" asp-route-page="@(Model.CurrentPage + 1)" asp-route-searchTerm="@Model.SearchTerm" asp-route-workMode="@((int?)Model.WorkMode)"
+                           class="rounded-lg border border-stonegray-300 px-3 py-1.5 text-sm font-bold text-stonegray-700 hover:border-salmon-300 hover:text-salmon-700">Siguiente →</a>
+                    }
+                </nav>
+            }
+        }
+    </section>
+
+    <!-- Backdrop -->
+    <div id="offer-backdrop"
+         class="fixed inset-0 z-[44] bg-stonegray-900/40 opacity-0 pointer-events-none transition-opacity duration-300 ease-out"
+         aria-hidden="true"></div>
+
+    <!-- Side panel -->
+    <aside id="offer-panel"
+           role="complementary"
+           aria-label="Detalle de oferta"
+           class="fixed right-0 bottom-0 z-[45] flex w-full translate-x-full flex-col overflow-hidden bg-white shadow-2xl shadow-stonegray-900/25 transition-transform duration-300 ease-out md:w-1/2">
+
+        <!-- Panel header -->
+        <div class="flex shrink-0 items-center justify-between border-b border-stonegray-200 px-5 py-4">
+            <p class="text-xs font-bold uppercase tracking-[0.1em] text-salmon-700">Detalle de oferta</p>
+            <button id="offer-panel-close" type="button" aria-label="Cerrar panel"
+                    class="rounded-lg p-1.5 text-stonegray-400 transition hover:bg-stonegray-100 hover:text-stonegray-900 focus:outline-none focus:ring-2 focus:ring-salmon-400">
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
+
+        <!-- Panel body (scrollable) -->
+        <div class="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-5">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+                <div class="min-w-0 flex-1">
+                    <h2 id="panel-title" class="font-heading text-2xl font-extrabold leading-tight text-stonegray-900"></h2>
+                    <p id="panel-recruiter" class="mt-1 text-sm font-semibold text-stonegray-500"></p>
+                </div>
+                <span id="panel-mode" class="shrink-0 rounded-md bg-salmon-100 px-2.5 py-1 text-xs font-bold text-salmon-800"></span>
+            </div>
+
+            <div class="rounded-lg border border-stonegray-100 bg-stonegray-50 px-4 py-3">
+                <p id="panel-salary" class="text-sm font-bold text-stonegray-800"></p>
+                <p id="panel-date" class="mt-0.5 text-xs font-semibold text-stonegray-500"></p>
+            </div>
+
+            <div>
+                <p class="mb-2 text-xs font-bold uppercase tracking-[0.1em] text-stonegray-400">Descripción</p>
+                <p id="panel-description" class="break-all text-sm font-semibold leading-relaxed text-stonegray-700"></p>
+            </div>
+
+            <div>
+                <p class="mb-2 text-xs font-bold uppercase tracking-[0.1em] text-stonegray-400">Skills requeridos</p>
+                <div id="panel-skills" class="flex flex-wrap gap-2"></div>
+            </div>
+        </div>
+
+        <!-- Panel footer -->
+        <div class="offer-panel-footer mt-auto flex shrink-0 items-center justify-between gap-3 border-t border-stonegray-200 px-5 py-4">
+            <span id="panel-applied-badge" class="hidden rounded-md bg-salmon-100 px-3 py-1.5 text-sm font-bold text-salmon-800">
+                Ya postulaste
+            </span>
+            <a id="panel-apply-link" href="#"
+               class="rounded-lg bg-salmon-600 px-5 py-2.5 text-sm font-extrabold text-white shadow-glow transition hover:bg-salmon-700 focus:outline-none focus:ring-2 focus:ring-salmon-400 focus:ring-offset-1">
+                Postular ahora
+            </a>
+            <button id="offer-panel-close-footer" type="button"
+                    class="rounded-lg border border-stonegray-300 px-4 py-2 text-sm font-bold text-stonegray-700 transition hover:border-salmon-300 hover:text-salmon-700 focus:outline-none focus:ring-2 focus:ring-salmon-400">
+                Cerrar
+            </button>
+        </div>
+    </aside>
+}
+else
+{
+    <section class="relative overflow-hidden rounded-2xl border border-stonegray-200 bg-gradient-to-br from-stonegray-50 via-white to-salmon-50 px-4 py-8 xs:px-6 sm:px-10 sm:py-12 lg:px-14 lg:py-16">
+        <div data-float class="absolute -right-8 -top-8 h-32 w-32 rounded-full bg-salmon-200/60 blur-2xl"></div>
+        <div data-float class="absolute -bottom-12 -left-12 h-40 w-40 rounded-full bg-stonegray-200/70 blur-3xl"></div>
+
+        <div class="relative grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
+            <div data-reveal>
+                <p class="mb-4 inline-flex items-center rounded-lg bg-salmon-100 px-4 py-1 text-xs font-extrabold uppercase tracking-[0.14em] text-salmon-800">
+                    Plataforma de empleo TI para LATAM
+                </p>
+                <h1 class="font-heading text-3xl font-extrabold leading-tight text-stonegray-900 xs:text-4xl sm:text-5xl lg:text-6xl">
+                    Encuentra el empleo TI que siempre soñaste
+                </h1>
+                <p class="mt-5 max-w-xl text-base leading-relaxed text-stonegray-600 sm:text-lg">
+                    JobTI conecta candidatos y reclutadores con reglas claras, trazabilidad de postulaciones y procesos más humanos.
+                </p>
+
+                <div class="mt-8 flex flex-wrap gap-3">
+                    <a asp-page="/Auth/Register" class="w-full rounded-lg bg-salmon-600 px-7 py-3 text-center text-sm font-extrabold text-white shadow-glow transition hover:bg-salmon-700 xs:w-auto">Registrate</a>
+                    <a asp-page="/Auth/Login" class="w-full rounded-lg border border-stonegray-300 bg-white px-7 py-3 text-center text-sm font-extrabold text-stonegray-700 transition hover:border-salmon-300 hover:text-salmon-700 xs:w-auto">Iniciar sesión</a>
+                </div>
+            </div>
+
+            <div data-reveal data-reveal-delay="120" class="relative mx-auto w-full max-w-xl lg:ml-auto">
+                <div data-tilt data-interactive-card class="rounded-xl border border-stonegray-200 bg-white p-4 shadow-xl shadow-stonegray-300/20 transition duration-200">
+                    <div class="mb-3 flex items-center justify-between border-b border-stonegray-100 pb-3">
+                        <div>
+                            <p class="text-xs font-bold uppercase tracking-[0.12em] text-stonegray-500">Vacante destacada</p>
+                            <p class="font-heading text-xl font-bold text-stonegray-900">Backend .NET Senior</p>
+                        </div>
+                        <span class="rounded-md bg-salmon-100 px-3 py-1 text-xs font-bold text-salmon-800">Hibrida</span>
+                    </div>
+                    <p class="text-sm text-stonegray-600">Salario aproximado: 3,500 - 4,500 USD</p>
+                    <div class="mt-4 flex flex-wrap gap-2">
+                        <span class="rounded-md bg-stonegray-100 px-3 py-1 text-xs font-bold text-stonegray-700">C#</span>
+                        <span class="rounded-md bg-stonegray-100 px-3 py-1 text-xs font-bold text-stonegray-700">ASP.NET Core</span>
+                        <span class="rounded-md bg-stonegray-100 px-3 py-1 text-xs font-bold text-stonegray-700">SQL Server</span>
+                        <span class="rounded-md bg-stonegray-100 px-3 py-1 text-xs font-bold text-stonegray-700">Clean Architecture</span>
+                    </div>
+                    <div class="mt-6 rounded-xl border border-salmon-200 bg-salmon-50 p-4">
+                        <p class="text-sm font-semibold text-salmon-900">Estado de postulación</p>
+                        <div class="mt-2 flex flex-wrap gap-2 text-xs font-bold">
+                            <span class="rounded-md bg-white px-3 py-1 text-stonegray-700">CV visto</span>
+                            <span class="rounded-md bg-salmon-600 px-3 py-1 text-white">En proceso</span>
+                            <span class="rounded-md bg-white px-3 py-1 text-stonegray-700">Entrevista</span>
+                            <span class="rounded-md bg-white px-3 py-1 text-stonegray-700">Finalista</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="mt-14 text-center sm:mt-20" data-reveal data-reveal-delay="50">
+        <h2 class="font-heading text-3xl font-extrabold text-salmon-800 sm:text-4xl">Hecha para el talento... y para quienes lo contratan</h2>
+        <p class="mx-auto mt-4 max-w-3xl text-base font-semibold leading-relaxed text-stonegray-600 sm:text-lg">
+            Convertimos la búsqueda y selección en una experiencia clara, rápida y con intención.
+        </p>
+    </section>
+
+    <section class="mt-10 grid gap-6 lg:grid-cols-2">
+        <article id="candidatos" data-reveal data-reveal-delay="80" data-interactive-card class="rounded-xl border border-stonegray-200 bg-white p-6 shadow-lg shadow-stonegray-300/20 sm:p-7">
+            <span class="inline-flex rounded-md bg-salmon-100 px-3 py-1 text-xs font-extrabold uppercase tracking-[0.1em] text-salmon-800">Para candidatos</span>
+            <h3 class="mt-4 font-heading text-2xl font-bold text-stonegray-900">Postula con el CV perfecto, siempre</h3>
+            <p class="mt-3 text-sm font-semibold leading-relaxed text-stonegray-600">
+                Mantén hasta 3 CVs listos en tu perfil y elige cuál enviar según cada oferta.
+            </p>
+            <ul class="mt-5 space-y-3 text-sm font-semibold text-stonegray-700">
+                <li class="flex items-start gap-2"><span class="mt-1 h-2 w-2 rounded-full bg-salmon-500"></span>CVs por rol o tecnología.</li>
+                <li class="flex items-start gap-2"><span class="mt-1 h-2 w-2 rounded-full bg-salmon-500"></span>Notificaciones en cada cambio de estado.</li>
+                <li class="flex items-start gap-2"><span class="mt-1 h-2 w-2 rounded-full bg-salmon-500"></span>Más transparencia en todo el proceso.</li>
+            </ul>
+        </article>
+
+        <article id="reclutadores" data-reveal data-reveal-delay="160" data-interactive-card class="rounded-xl border border-stonegray-200 bg-white p-6 shadow-lg shadow-stonegray-300/20 sm:p-7">
+            <span class="inline-flex rounded-md bg-stonegray-200 px-3 py-1 text-xs font-extrabold uppercase tracking-[0.1em] text-stonegray-700">Para reclutadores</span>
+            <h3 class="mt-4 font-heading text-2xl font-bold text-stonegray-900">Selecciona mejor y más rápido</h3>
+            <p class="mt-3 text-sm font-semibold leading-relaxed text-stonegray-600">
+                Publica ofertas con fechas claras, skills como tags y salario aproximado con moneda.
+            </p>
+            <ul class="mt-5 space-y-3 text-sm font-semibold text-stonegray-700">
+                <li class="flex items-start gap-2"><span class="mt-1 h-2 w-2 rounded-full bg-salmon-500"></span>Máximo 10 skills por oferta para foco real.</li>
+                <li class="flex items-start gap-2"><span class="mt-1 h-2 w-2 rounded-full bg-salmon-500"></span>Pipeline ordenado: visto, en proceso, entrevista, finalista.</li>
+                <li class="flex items-start gap-2"><span class="mt-1 h-2 w-2 rounded-full bg-salmon-500"></span>Descarte automático tras 14 días sin avance.</li>
+            </ul>
+        </article>
+    </section>
+}

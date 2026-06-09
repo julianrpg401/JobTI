@@ -1,0 +1,98 @@
+﻿@page
+@using WebAppRazor.PageModels
+@model RegisterModel
+@{
+    ViewData["Title"] = "Crear cuenta";
+}
+
+<section data-reveal class="mx-auto max-w-2xl rounded-xl border border-stonegray-200 bg-white p-4 shadow-lg shadow-stonegray-300/20 sm:p-8">
+    <h1 class="font-heading text-3xl font-extrabold text-stonegray-900">Crear cuenta</h1>
+    <p class="mt-2 text-sm font-semibold text-stonegray-600">Comienza como candidato o reclutador.</p>
+
+    <form method="post" class="mt-6 grid gap-4 sm:grid-cols-2">
+        <div asp-validation-summary="ModelOnly" class="sm:col-span-2 rounded-lg border border-salmon-200 bg-salmon-50 px-3 py-2 text-sm font-semibold text-salmon-800"></div>
+
+        <div>
+            <label asp-for="Input.FirstName" class="mb-1 block text-sm font-bold text-stonegray-700">Nombre</label>
+            <input asp-for="Input.FirstName" class="w-full rounded-lg border border-stonegray-300 px-3 py-2 text-sm font-semibold text-stonegray-900 outline-none transition focus:border-salmon-500" />
+            <span asp-validation-for="Input.FirstName" class="mt-1 block text-xs font-semibold text-salmon-700"></span>
+        </div>
+
+        <div>
+            <label asp-for="Input.LastName" class="mb-1 block text-sm font-bold text-stonegray-700">Apellido</label>
+            <input asp-for="Input.LastName" class="w-full rounded-lg border border-stonegray-300 px-3 py-2 text-sm font-semibold text-stonegray-900 outline-none transition focus:border-salmon-500" />
+            <span asp-validation-for="Input.LastName" class="mt-1 block text-xs font-semibold text-salmon-700"></span>
+        </div>
+
+        <div>
+            <label asp-for="Input.Email" class="mb-1 block text-sm font-bold text-stonegray-700">Correo</label>
+            <input asp-for="Input.Email" class="w-full rounded-lg border border-stonegray-300 px-3 py-2 text-sm font-semibold text-stonegray-900 outline-none transition focus:border-salmon-500" />
+            <span asp-validation-for="Input.Email" class="mt-1 block text-xs font-semibold text-salmon-700"></span>
+        </div>
+
+        <div>
+            <label asp-for="Input.BirthDate" class="mb-1 block text-sm font-bold text-stonegray-700">Fecha de nacimiento</label>
+            <input asp-for="Input.BirthDate" class="w-full rounded-lg border border-stonegray-300 px-3 py-2 text-sm font-semibold text-stonegray-900 outline-none transition focus:border-salmon-500" />
+            <span asp-validation-for="Input.BirthDate" class="mt-1 block text-xs font-semibold text-salmon-700"></span>
+        </div>
+
+        <div>
+            <label asp-for="Input.Password" class="mb-1 block text-sm font-bold text-stonegray-700">Contraseña</label>
+            <div class="pw-wrapper relative">
+                <input asp-for="Input.Password" type="password" class="w-full rounded-lg border border-stonegray-300 px-3 py-2 pr-10 text-sm font-semibold text-stonegray-900 outline-none transition focus:border-salmon-500" />
+                <button type="button" data-pw-toggle aria-label="Mostrar contraseña"
+                        class="absolute top-0 bottom-0 right-0 flex items-center px-3 text-stonegray-400 transition hover:text-stonegray-700">
+                    <i data-lucide="eye" class="h-5 w-5" aria-hidden="true"></i>
+                </button>
+            </div>
+            <p class="mt-1 text-xs font-semibold text-stonegray-500">Minimo 8 caracteres, con mayuscula, minuscula, numero y caracter especial.</p>
+            <span asp-validation-for="Input.Password" class="mt-1 block text-xs font-semibold text-salmon-700"></span>
+        </div>
+
+        <div>
+            <label asp-for="Input.ConfirmPassword" class="mb-1 block text-sm font-bold text-stonegray-700">Confirmar contraseña</label>
+            <div class="pw-wrapper relative">
+                <input asp-for="Input.ConfirmPassword" class="w-full rounded-lg border border-stonegray-300 px-3 py-2 pr-10 text-sm font-semibold text-stonegray-900 outline-none transition focus:border-salmon-500" />
+                <button type="button" data-pw-toggle aria-label="Mostrar contraseña"
+                        class="absolute top-0 bottom-0 right-0 flex items-center px-3 text-stonegray-400 transition hover:text-stonegray-700">
+                    <i data-lucide="eye" class="h-5 w-5" aria-hidden="true"></i>
+                </button>
+            </div>
+            <span asp-validation-for="Input.ConfirmPassword" class="mt-1 block text-xs font-semibold text-salmon-700"></span>
+        </div>
+
+        <div>
+            <label asp-for="Input.Role" class="mb-1 block text-sm font-bold text-stonegray-700">Rol</label>
+            <select asp-for="Input.Role" class="w-full rounded-lg border border-stonegray-300 px-3 py-2 text-sm font-semibold text-stonegray-900 outline-none transition focus:border-salmon-500">
+                <option value="Candidate">Candidato</option>
+                <option value="Recruiter">Reclutador</option>
+            </select>
+            <span asp-validation-for="Input.Role" class="mt-1 block text-xs font-semibold text-salmon-700"></span>
+        </div>
+
+        <div>
+            <label asp-for="Input.Phone" class="mb-1 block text-sm font-bold text-stonegray-700">Teléfono</label>
+            <input asp-for="Input.Phone" class="w-full rounded-lg border border-stonegray-300 px-3 py-2 text-sm font-semibold text-stonegray-900 outline-none transition focus:border-salmon-500" />
+            <span asp-validation-for="Input.Phone" class="mt-1 block text-xs font-semibold text-salmon-700"></span>
+        </div>
+
+        <div class="sm:col-span-2">
+            <label asp-for="Input.Address" class="mb-1 block text-sm font-bold text-stonegray-700">Dirección</label>
+            <input asp-for="Input.Address" class="w-full rounded-lg border border-stonegray-300 px-3 py-2 text-sm font-semibold text-stonegray-900 outline-none transition focus:border-salmon-500" />
+            <span asp-validation-for="Input.Address" class="mt-1 block text-xs font-semibold text-salmon-700"></span>
+        </div>
+
+        <button type="submit" class="sm:col-span-2 rounded-lg bg-salmon-600 px-4 py-2 text-sm font-extrabold text-white transition hover:bg-salmon-700">
+            Crear cuenta
+        </button>
+    </form>
+
+    <p class="mt-4 text-center text-sm font-semibold text-stonegray-600">
+        ¿Ya tienes cuenta?
+        <a asp-page="/Auth/Login" class="text-salmon-700 hover:text-salmon-800">Inicia sesión</a>
+    </p>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

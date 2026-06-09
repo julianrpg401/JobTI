@@ -1,0 +1,17 @@
+/* Estilos personalizados para el proyecto - Usando Tailwind CSS */
+
+html {
+  font-size: 16px;
+  overflow-x: hidden;
+}
+
+body {
+  overflow-x: clip;
+}
+
+.offer-panel-footer {
+  background-color: #ffffff;
+  padding-bottom: calc(1rem + max(env(safe-area-inset-bottom, 0px), 12px));
+}
+
+/* Puedes agregar estilos personalizados adicionales aquí */

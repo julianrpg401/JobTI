@@ -1,0 +1,159 @@
+@page
+@using Core.Enums
+@using System.Text.Json
+@model WebAppRazor.Pages.Candidate.ApplicationsModel
+@{
+    ViewData["Title"] = "Mis postulaciones";
+    var steps = new (ApplicationStatus Status, string Label)[]
+    {
+        (ApplicationStatus.CvViewed, "CV visto"),
+        (ApplicationStatus.InProcess, "En proceso"),
+        (ApplicationStatus.Interview, "Entrevista"),
+        (ApplicationStatus.Finalist, "Finalista"),
+    };
+}
+
+<section class="space-y-6">
+    <div>
+        <h1 class="font-heading text-3xl font-extrabold text-stonegray-900">Mis postulaciones</h1>
+        <p class="mt-2 text-sm font-semibold text-stonegray-600">Revisa el estado de cada proceso y su historial.</p>
+    </div>
+
+    @if (Model.Applications.Count == 0)
+    {
+        <div class="rounded-xl border border-stonegray-200 bg-white p-10 text-center">
+            <p class="text-sm font-semibold text-stonegray-500">Aun no tienes postulaciones.</p>
+        </div>
+    }
+    else
+    {
+        <div class="grid gap-5 md:grid-cols-2" data-stagger-grid>
+            @foreach (var application in Model.Applications)
+            {
+                var cardJson = JsonSerializer.Serialize(new
+                {
+                    id          = application.JobOfferId,
+                    title       = application.JobTitle,
+                    recruiter   = application.RecruiterName,
+                    workMode    = application.WorkModeLabel,
+                    salary      = application.SalaryLabel,
+                    endDate     = application.OfferEndDate,
+                    description = application.OfferDescription,
+                    skills      = application.Skills,
+                    hasApplied  = true
+                });
+                <article data-reveal data-interactive-card data-offer="@cardJson"
+                         class="rounded-xl border border-stonegray-200 bg-white p-4 shadow-xl shadow-stonegray-300/20">
+                    <div class="mb-3 flex items-center justify-between border-b border-stonegray-100 pb-3">
+                        <div>
+                            <p class="text-xs font-bold uppercase tracking-[0.12em] text-stonegray-500">@application.RecruiterName</p>
+                            <h2 class="font-heading text-xl font-bold text-stonegray-900">@application.JobTitle</h2>
+                        </div>
+                        <span class="shrink-0 rounded-md bg-salmon-100 px-3 py-1 text-xs font-bold text-salmon-800">@application.WorkModeLabel</span>
+                    </div>
+
+                    <p class="text-sm text-stonegray-600">@application.SalaryLabel</p>
+
+                    <div class="mt-3 flex flex-wrap gap-2">
+                        @foreach (var skill in application.Skills.Take(5))
+                        {
+                            <span class="rounded-md bg-stonegray-100 px-3 py-1 text-xs font-bold text-stonegray-700">@skill</span>
+                        }
+                        @if (application.Skills.Count > 5)
+                        {
+                            <span class="rounded-md bg-stonegray-100 px-3 py-1 text-xs font-semibold text-stonegray-400">+@(application.Skills.Count - 5)</span>
+                        }
+                    </div>
+
+                    <div class="mt-4 rounded-xl border border-salmon-200 bg-salmon-50 p-4">
+                        <p class="text-sm font-semibold text-salmon-900">Estado de postulación</p>
+                        <div class="mt-2 flex flex-wrap gap-2 text-xs font-bold">
+                            @foreach (var step in steps)
+                            {
+                                if (application.Status == step.Status)
+                                {
+                                    <span class="rounded-md bg-salmon-600 px-3 py-1 text-white">@step.Label</span>
+                                }
+                                else
+                                {
+                                    <span class="rounded-md bg-white px-3 py-1 text-stonegray-700">@step.Label</span>
+                                }
+                            }
+                        </div>
+                    </div>
+
+                    <div class="mt-3 flex justify-end">
+                        <button type="button" data-offer-view
+                                class="rounded-lg border border-stonegray-300 px-3 py-1.5 text-xs font-bold text-stonegray-700 transition hover:border-salmon-300 hover:text-salmon-700">
+                            Ver detalle
+                        </button>
+                    </div>
+                </article>
+            }
+        </div>
+    }
+</section>
+
+<!-- Backdrop -->
+<div id="offer-backdrop"
+     class="fixed inset-0 z-[44] bg-stonegray-900/40 opacity-0 pointer-events-none transition-opacity duration-300 ease-out"
+     aria-hidden="true"></div>
+
+<!-- Side panel -->
+<aside id="offer-panel"
+       role="complementary"
+       aria-label="Detalle de oferta"
+    class="fixed right-0 bottom-0 z-[45] flex w-full translate-x-full flex-col overflow-hidden bg-white shadow-2xl shadow-stonegray-900/25 transition-transform duration-300 ease-out md:w-1/2">
+
+    <!-- Panel header -->
+    <div class="flex shrink-0 items-center justify-between border-b border-stonegray-200 px-5 py-4">
+        <p class="text-xs font-bold uppercase tracking-[0.1em] text-salmon-700">Detalle de oferta</p>
+        <button id="offer-panel-close" type="button" aria-label="Cerrar panel"
+                class="rounded-lg p-1.5 text-stonegray-400 transition hover:bg-stonegray-100 hover:text-stonegray-900 focus:outline-none focus:ring-2 focus:ring-salmon-400">
+            <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+        </button>
+    </div>
+
+    <!-- Panel body (scrollable) -->
+    <div class="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-5">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+            <div class="min-w-0 flex-1">
+                <h2 id="panel-title" class="font-heading text-2xl font-extrabold leading-tight text-stonegray-900"></h2>
+                <p id="panel-recruiter" class="mt-1 text-sm font-semibold text-stonegray-500"></p>
+            </div>
+            <span id="panel-mode" class="shrink-0 rounded-md bg-salmon-100 px-2.5 py-1 text-xs font-bold text-salmon-800"></span>
+        </div>
+
+        <div class="rounded-lg border border-stonegray-100 bg-stonegray-50 px-4 py-3">
+            <p id="panel-salary" class="text-sm font-bold text-stonegray-800"></p>
+            <p id="panel-date" class="mt-0.5 text-xs font-semibold text-stonegray-500"></p>
+        </div>
+
+        <div>
+            <p class="mb-2 text-xs font-bold uppercase tracking-[0.1em] text-stonegray-400">Descripción</p>
+            <p id="panel-description" class="break-all text-sm font-semibold leading-relaxed text-stonegray-700"></p>
+        </div>
+
+        <div>
+            <p class="mb-2 text-xs font-bold uppercase tracking-[0.1em] text-stonegray-400">Skills requeridos</p>
+            <div id="panel-skills" class="flex flex-wrap gap-2"></div>
+        </div>
+    </div>
+
+    <!-- Panel footer -->
+    <div class="offer-panel-footer mt-auto flex shrink-0 items-center justify-between gap-3 border-t border-stonegray-200 px-5 py-4">
+        <span id="panel-applied-badge" class="hidden rounded-md bg-salmon-100 px-3 py-1.5 text-sm font-bold text-salmon-800">
+            Ya postulaste
+        </span>
+        <a id="panel-apply-link" href="#"
+           class="rounded-lg bg-salmon-600 px-5 py-2.5 text-sm font-extrabold text-white shadow-glow transition hover:bg-salmon-700 focus:outline-none focus:ring-2 focus:ring-salmon-400 focus:ring-offset-1">
+            Postular ahora
+        </a>
+        <button id="offer-panel-close-footer" type="button"
+                class="rounded-lg border border-stonegray-300 px-4 py-2 text-sm font-bold text-stonegray-700 transition hover:border-salmon-300 hover:text-salmon-700 focus:outline-none focus:ring-2 focus:ring-salmon-400">
+            Cerrar
+        </button>
+    </div>
+</aside>

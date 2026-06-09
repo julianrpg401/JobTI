@@ -1,0 +1,175 @@
+@page
+@model WebAppRazor.Pages.Recruiter.Offers.IndexModel
+@{
+    ViewData["Title"] = "Mis ofertas";
+}
+
+<section class="space-y-6">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+            <h1 class="font-heading text-3xl font-extrabold text-stonegray-900">Mis ofertas</h1>
+            <p class="mt-2 text-sm font-semibold text-stonegray-600">Gestiona tus vacantes y revisa postulaciones.</p>
+        </div>
+        <a asp-page="/Recruiter/Offers/Create" class="w-full rounded-lg bg-salmon-600 px-4 py-2 text-center text-sm font-extrabold text-white transition hover:bg-salmon-700 xs:w-auto">Nueva oferta</a>
+    </div>
+
+    @if (Model.Offers.Count == 0)
+    {
+        <div class="rounded-xl border border-stonegray-200 bg-white p-6 text-sm font-semibold text-stonegray-600">Aun no has publicado ofertas.</div>
+    }
+    else
+    {
+        <div class="grid gap-5 md:grid-cols-2" data-stagger-grid>
+            @foreach (var offer in Model.Offers)
+            {
+                var offerJson = System.Text.Json.JsonSerializer.Serialize(new
+                {
+                    publicId = offer.PublicId,
+                    title = offer.JobTitle,
+                    workMode = offer.WorkModeLabel,
+                    salary = offer.SalaryLabel,
+                    startDate = offer.StartDate.ToString("dd/MM/yyyy"),
+                    endDate = offer.EndDate.ToString("dd/MM/yyyy"),
+                    country = offer.Country,
+                    description = offer.Description,
+                    skills = offer.Skills
+                });
+                <article data-reveal data-interactive-card data-recruiter-offer="@offerJson"
+                         class="rounded-xl border border-stonegray-200 bg-white p-4 shadow-md shadow-stonegray-300/15 sm:p-5">
+                    <div class="mb-3 flex items-start justify-between gap-3 border-b border-stonegray-100 pb-3">
+                        <div>
+                            <p class="text-xs font-bold uppercase tracking-[0.12em] text-stonegray-500">Vacante destacada</p>
+                            <h2 class="font-heading text-xl font-bold text-stonegray-900">@offer.JobTitle</h2>
+                        </div>
+                        <span class="shrink-0 rounded-md bg-salmon-100 px-3 py-1 text-xs font-bold text-salmon-800">@offer.WorkModeLabel</span>
+                    </div>
+
+                    <p class="text-sm font-semibold text-stonegray-700">@offer.SalaryLabel</p>
+                    <p class="mt-1 text-xs font-semibold text-stonegray-500">Cierre: @offer.EndDate.ToString("dd/MM/yyyy") · <span class="font-bold text-stonegray-700">@offer.ApplicationCount postulacion@(offer.ApplicationCount == 1 ? "" : "es")</span></p>
+
+                    <div class="mt-4 flex flex-wrap gap-2">
+                        @foreach (var skill in offer.Skills)
+                        {
+                            <span class="rounded-md bg-stonegray-100 px-2.5 py-1 text-xs font-bold text-stonegray-700">@skill</span>
+                        }
+                    </div>
+
+                    <div class="mt-5 flex flex-wrap items-center gap-2">
+                        <button type="button" data-recruiter-offer-view
+                                class="rounded-lg border border-stonegray-300 px-3 py-2 text-xs font-extrabold text-stonegray-700 transition hover:border-salmon-300 hover:text-salmon-700">
+                            Ver oferta
+                        </button>
+                        <button type="button"
+                                data-recruiter-apps-view
+                                data-apps-url="/recruiter/offers?handler=ApplicationsJson&offerPublicId=@offer.PublicId"
+                                data-offer-title="@offer.JobTitle"
+                                class="rounded-lg border border-stonegray-300 px-3 py-2 text-xs font-extrabold text-stonegray-700 transition hover:border-salmon-300 hover:text-salmon-700">
+                            Ver postulaciones
+                        </button>
+                        <form method="post" asp-page-handler="Delete" asp-route-offerPublicId="@offer.PublicId" class="ml-auto"
+                              onsubmit="return confirm('¿Eliminar la oferta «@offer.JobTitle.Replace("'", "\\'")»? Esta acción no se puede deshacer.')">
+                            @Html.AntiForgeryToken()
+                            <button type="submit"
+                                    class="rounded-lg border border-stonegray-300 p-2.5 text-stonegray-500 transition hover:border-salmon-400 hover:bg-salmon-50 hover:text-salmon-600"
+                                    title="Eliminar oferta">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none"
+                                     stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="3 6 5 6 21 6" />
+                                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                                    <path d="M10 11v6" />
+                                    <path d="M14 11v6" />
+                                    <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+                                </svg>
+                            </button>
+                        </form>
+                    </div>
+                </article>
+            }
+        </div>
+    }
+</section>
+
+<!-- ═══ Panel: Detalle de oferta ═══════════════════════════════════════════════ -->
+<div id="rof-backdrop"
+     class="fixed inset-0 z-[46] bg-stonegray-900/40 opacity-0 pointer-events-none transition-opacity duration-300 ease-out"
+     aria-hidden="true"></div>
+
+<aside id="rof-panel"
+       role="complementary"
+       aria-label="Detalle de oferta"
+       class="fixed right-0 bottom-0 z-[47] flex w-full translate-x-full flex-col overflow-hidden bg-white shadow-2xl shadow-stonegray-900/25 transition-transform duration-300 ease-out md:w-1/2">
+
+    <div class="flex shrink-0 items-center justify-between border-b border-stonegray-200 px-5 py-4">
+        <p class="text-xs font-bold uppercase tracking-[0.1em] text-salmon-700">Detalle de oferta</p>
+        <button id="rof-panel-close" type="button" aria-label="Cerrar panel"
+                class="rounded-lg p-1.5 text-stonegray-400 transition hover:bg-stonegray-100 hover:text-stonegray-900 focus:outline-none focus:ring-2 focus:ring-salmon-400">
+            <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+        </button>
+    </div>
+
+    <div class="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-5">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+            <div class="min-w-0 flex-1">
+                <h2 id="rof-title" class="font-heading text-2xl font-extrabold leading-tight text-stonegray-900"></h2>
+            </div>
+            <span id="rof-mode" class="shrink-0 rounded-md bg-salmon-100 px-2.5 py-1 text-xs font-bold text-salmon-800"></span>
+        </div>
+
+        <div class="rounded-lg border border-stonegray-100 bg-stonegray-50 px-4 py-3">
+            <p id="rof-salary" class="text-sm font-bold text-stonegray-800"></p>
+            <p id="rof-dates" class="mt-0.5 text-xs font-semibold text-stonegray-500"></p>
+            <p id="rof-country" class="mt-0.5 text-xs font-semibold text-stonegray-500"></p>
+        </div>
+
+        <div>
+            <p class="mb-2 text-xs font-bold uppercase tracking-[0.1em] text-stonegray-400">Descripción</p>
+            <p id="rof-description" class="break-all whitespace-pre-line text-sm font-semibold leading-relaxed text-stonegray-700"></p>
+        </div>
+
+        <div>
+            <p class="mb-2 text-xs font-bold uppercase tracking-[0.1em] text-stonegray-400">Skills requeridos</p>
+            <div id="rof-skills" class="flex flex-wrap gap-2"></div>
+        </div>
+    </div>
+
+    <div class="flex shrink-0 items-center justify-end border-t border-stonegray-200 px-5 py-4">
+        <button id="rof-close-footer" type="button"
+                class="rounded-lg border border-stonegray-300 px-4 py-2 text-sm font-bold text-stonegray-700 transition hover:border-salmon-300 hover:text-salmon-700 focus:outline-none focus:ring-2 focus:ring-salmon-400">
+            Cerrar
+        </button>
+    </div>
+</aside>
+
+<!-- ═══ Panel: Postulaciones ════════════════════════════════════════════════════ -->
+<div id="raps-backdrop"
+     class="fixed inset-0 z-[46] bg-stonegray-900/40 opacity-0 pointer-events-none transition-opacity duration-300 ease-out"
+     aria-hidden="true"></div>
+
+<aside id="raps-panel"
+       role="complementary"
+       aria-label="Postulaciones de la oferta"
+       class="fixed right-0 bottom-0 z-[47] flex w-full translate-x-full flex-col overflow-hidden bg-white shadow-2xl shadow-stonegray-900/25 transition-transform duration-300 ease-out md:w-1/2">
+
+    <div class="flex shrink-0 items-center justify-between border-b border-stonegray-200 px-5 py-4">
+        <p id="raps-header-title" class="text-xs font-bold uppercase tracking-[0.1em] text-salmon-700">Postulaciones</p>
+        <button id="raps-panel-close" type="button" aria-label="Cerrar panel"
+                class="rounded-lg p-1.5 text-stonegray-400 transition hover:bg-stonegray-100 hover:text-stonegray-900 focus:outline-none focus:ring-2 focus:ring-salmon-400">
+            <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+        </button>
+    </div>
+
+    <div id="raps-body" class="min-h-0 flex-1 overflow-y-auto px-4 py-4">
+        <!-- cargado dinámicamente -->
+    </div>
+
+    <div class="flex shrink-0 items-center justify-end border-t border-stonegray-200 px-5 py-4">
+        <button id="raps-close-footer" type="button"
+                class="rounded-lg border border-stonegray-300 px-4 py-2 text-sm font-bold text-stonegray-700 transition hover:border-salmon-300 hover:text-salmon-700 focus:outline-none focus:ring-2 focus:ring-salmon-400">
+            Cerrar
+        </button>
+    </div>
+</aside>

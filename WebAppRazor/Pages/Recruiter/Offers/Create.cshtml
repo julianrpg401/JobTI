@@ -1,0 +1,79 @@
+@page
+@model WebAppRazor.Pages.Recruiter.Offers.CreateModel
+@{
+    ViewData["Title"] = "Crear oferta";
+}
+
+<section class="mx-auto max-w-4xl space-y-6">
+    <div>
+        <h1 class="font-heading text-3xl font-extrabold text-stonegray-900">Crear oferta</h1>
+        <p class="mt-2 text-sm font-semibold text-stonegray-600">Define fechas, salario, modalidad y hasta 10 skills.</p>
+    </div>
+
+    <section data-reveal class="rounded-xl border border-stonegray-200 bg-white p-4 shadow-lg shadow-stonegray-300/20 sm:p-6">
+        <form method="post" class="grid gap-4 md:grid-cols-2">
+            <div asp-validation-summary="ModelOnly" class="md:col-span-2 rounded-lg border border-salmon-200 bg-salmon-50 px-3 py-2 text-sm font-semibold text-salmon-800"></div>
+
+            <div class="md:col-span-2">
+                <label asp-for="Input.JobTitle" class="mb-1 block text-sm font-bold text-stonegray-700">Título del puesto</label>
+                <input asp-for="Input.JobTitle" class="w-full rounded-lg border border-stonegray-300 px-3 py-2 text-sm font-semibold text-stonegray-900" />
+                <span asp-validation-for="Input.JobTitle" class="mt-1 block text-xs font-semibold text-salmon-700"></span>
+            </div>
+
+            <div class="md:col-span-2">
+                <label asp-for="Input.Description" class="mb-1 block text-sm font-bold text-stonegray-700">Descripción</label>
+                <textarea asp-for="Input.Description" rows="5" class="w-full rounded-lg border border-stonegray-300 px-3 py-2 text-sm font-semibold text-stonegray-900"></textarea>
+                <span asp-validation-for="Input.Description" class="mt-1 block text-xs font-semibold text-salmon-700"></span>
+            </div>
+
+            <div>
+                <label asp-for="Input.StartDate" class="mb-1 block text-sm font-bold text-stonegray-700">Fecha de inicio</label>
+                <input asp-for="Input.StartDate" class="w-full rounded-lg border border-stonegray-300 px-3 py-2 text-sm font-semibold text-stonegray-900" />
+                <span asp-validation-for="Input.StartDate" class="mt-1 block text-xs font-semibold text-salmon-700"></span>
+            </div>
+
+            <div>
+                <label asp-for="Input.EndDate" class="mb-1 block text-sm font-bold text-stonegray-700">Fecha de cierre</label>
+                <input asp-for="Input.EndDate" class="w-full rounded-lg border border-stonegray-300 px-3 py-2 text-sm font-semibold text-stonegray-900" />
+                <span asp-validation-for="Input.EndDate" class="mt-1 block text-xs font-semibold text-salmon-700"></span>
+            </div>
+
+            <div>
+                <label asp-for="Input.Currency" class="mb-1 block text-sm font-bold text-stonegray-700">Moneda</label>
+                <select asp-for="Input.Currency" asp-items="Model.CurrencyOptions" class="w-full rounded-lg border border-stonegray-300 px-3 py-2 text-sm font-semibold text-stonegray-900"></select>
+                <span asp-validation-for="Input.Currency" class="mt-1 block text-xs font-semibold text-salmon-700"></span>
+            </div>
+
+            <div>
+                <label asp-for="Input.Salary" class="mb-1 block text-sm font-bold text-stonegray-700">Salario aprox</label>
+                <input asp-for="Input.Salary" class="w-full rounded-lg border border-stonegray-300 px-3 py-2 text-sm font-semibold text-stonegray-900" />
+                <span asp-validation-for="Input.Salary" class="mt-1 block text-xs font-semibold text-salmon-700"></span>
+            </div>
+
+            <div>
+                <label asp-for="Input.WorkMode" class="mb-1 block text-sm font-bold text-stonegray-700">Modalidad de trabajo</label>
+                <select asp-for="Input.WorkMode" asp-items="Model.WorkModeOptions" class="w-full rounded-lg border border-stonegray-300 px-3 py-2 text-sm font-semibold text-stonegray-900"></select>
+                <span asp-validation-for="Input.WorkMode" class="mt-1 block text-xs font-semibold text-salmon-700"></span>
+            </div>
+
+            <div>
+                <label asp-for="Input.Country" class="mb-1 block text-sm font-bold text-stonegray-700">País</label>
+                <select asp-for="Input.Country" asp-items="Model.CountryOptions" class="w-full rounded-lg border border-stonegray-300 px-3 py-2 text-sm font-semibold text-stonegray-900"></select>
+                <span asp-validation-for="Input.Country" class="mt-1 block text-xs font-semibold text-salmon-700"></span>
+            </div>
+
+            <div class="md:col-span-2">
+                <label asp-for="Input.SkillTags" class="mb-1 block text-sm font-bold text-stonegray-700">Habilidades requeridas</label>
+                <input asp-for="Input.SkillTags" class="w-full rounded-lg border border-stonegray-300 px-3 py-2 text-sm font-semibold text-stonegray-900" />
+                <p class="mt-1 text-xs font-semibold text-stonegray-500">Escribe skills separadas por coma. Maximo 10.</p>
+                <span asp-validation-for="Input.SkillTags" class="mt-1 block text-xs font-semibold text-salmon-700"></span>
+            </div>
+
+            <button type="submit" class="md:col-span-2 w-full rounded-lg bg-salmon-600 px-4 py-2 text-sm font-extrabold text-white transition hover:bg-salmon-700">Publicar oferta</button>
+        </form>
+    </section>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

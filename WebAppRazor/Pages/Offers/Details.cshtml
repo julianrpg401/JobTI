@@ -1,0 +1,76 @@
+@page "{id:guid}"
+@model WebAppRazor.Pages.Offers.DetailsModel
+@{
+    ViewData["Title"] = "Detalle de oferta";
+}
+
+@if (Model.Offer is null)
+{
+    <section class="rounded-xl border border-stonegray-200 bg-white p-6 text-sm font-semibold text-stonegray-600">La oferta no existe o ya no esta disponible.</section>
+}
+else
+{
+    <section class="mx-auto max-w-4xl space-y-6">
+        <article data-reveal class="rounded-xl border border-stonegray-200 bg-white p-4 shadow-lg shadow-stonegray-300/20 sm:p-6">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                    <h1 class="font-heading text-2xl font-extrabold text-stonegray-900 sm:text-3xl">@Model.Offer.JobTitle</h1>
+                    <p class="mt-1 text-sm font-semibold text-stonegray-600">@Model.Offer.RecruiterName</p>
+                </div>
+                <span class="rounded-md bg-salmon-100 px-2.5 py-1 text-xs font-bold text-salmon-800">@Model.Offer.WorkModeLabel</span>
+            </div>
+
+            <p class="mt-4 text-sm font-semibold leading-relaxed text-stonegray-700">@Model.Offer.Description</p>
+
+            <div class="mt-4 grid gap-2 text-sm font-semibold text-stonegray-700 sm:grid-cols-2">
+                <p>Inicio: @Model.Offer.StartDate.ToString("dd/MM/yyyy")</p>
+                <p>Cierre: @Model.Offer.EndDate.ToString("dd/MM/yyyy")</p>
+                <p>Ubicacion: @Model.Offer.Country</p>
+                <p>@Model.Offer.SalaryLabel</p>
+            </div>
+
+            <div class="mt-4 flex flex-wrap gap-2">
+                @foreach (var skill in Model.Offer.Skills)
+                {
+                    <span class="rounded-md bg-stonegray-100 px-2.5 py-1 text-xs font-bold text-stonegray-700">@skill</span>
+                }
+            </div>
+        </article>
+
+        @if (!string.IsNullOrWhiteSpace(Model.FeedbackMessage))
+        {
+            <div class="rounded-lg border border-salmon-200 bg-salmon-50 px-4 py-3 text-sm font-semibold text-salmon-800">@Model.FeedbackMessage</div>
+        }
+
+        @if (Model.AlreadyApplied)
+        {
+            <section data-reveal class="rounded-xl border border-stonegray-200 bg-white p-5 text-sm font-semibold text-stonegray-700">Ya postulaste a esta vacante.</section>
+        }
+        else if (Model.CandidateResumes.Count == 0)
+        {
+            <section data-reveal class="rounded-xl border border-stonegray-200 bg-white p-5 text-sm font-semibold text-stonegray-700">
+                No tienes CVs cargados.
+                <a asp-page="/Candidate/Resumes" class="text-salmon-700 hover:text-salmon-800">Sube tu primer CV aqui</a>.
+            </section>
+        }
+        else
+        {
+            <section data-reveal data-interactive-card class="rounded-xl border border-stonegray-200 bg-white p-5 shadow-md shadow-stonegray-300/15">
+                <h2 class="font-heading text-xl font-bold text-stonegray-900">Postular con CV</h2>
+                <form method="post" asp-page-handler="Apply" class="mt-4 grid gap-4 md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
+                    <div class="w-full">
+                        <label for="resumeId" class="mb-1 block text-sm font-bold text-stonegray-700">Selecciona CV</label>
+                        <select id="resumeId" name="resumeId" class="w-full rounded-lg border border-stonegray-300 px-3 py-2 text-sm font-semibold text-stonegray-900">
+                            @foreach (var resume in Model.CandidateResumes)
+                            {
+                                <option value="@resume.PublicId">@resume.FileName @(resume.IsPreferred ? "(Preferido)" : string.Empty)</option>
+                            }
+                        </select>
+                    </div>
+
+                    <button type="submit" class="w-full rounded-lg bg-salmon-600 px-4 py-2 text-sm font-extrabold text-white transition hover:bg-salmon-700 md:w-auto">Enviar postulacion</button>
+                </form>
+            </section>
+        }
+    </section>
+}

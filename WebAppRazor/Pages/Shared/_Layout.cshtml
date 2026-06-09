@@ -1,0 +1,364 @@
+﻿@using System.Security.Claims
+@using Microsoft.EntityFrameworkCore
+@using Core.Enums
+@inject Infrastructure.Data.AppDbContext DbContext
+@{
+    var isAuthenticated = User.Identity?.IsAuthenticated == true;
+    var isCandidate = User.IsInRole("Candidate");
+    var isRecruiter = User.IsInRole("Recruiter");
+    var isAdmin = User.IsInRole("Admin");
+
+    var unreadNotifications = 0;
+    var recentNotifications = new List<(int Id, string Title, string Message, bool IsRead, NotificationType Type, DateTime Created)>();
+    string navFullName = "";
+    string navEmail = "";
+    string? navProfilePhotoPath = null;
+    string navInitials = "";
+
+    if (isAuthenticated && int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var currentUserId))
+    {
+        var rawNotifs = await DbContext.Notifications
+            .AsNoTracking()
+            .Where(n => n.UserId == currentUserId)
+            .OrderByDescending(n => n.Created)
+            .Take(6)
+            .Select(n => new { n.Id, n.Title, n.Message, n.IsRead, n.Type, n.Created })
+            .ToListAsync();
+
+        unreadNotifications = rawNotifs.Count(n => !n.IsRead);
+        recentNotifications = rawNotifs
+            .Select(n => (n.Id, n.Title, n.Message, n.IsRead, n.Type, n.Created))
+            .ToList();
+
+        var navUser = await DbContext.Users
+            .AsNoTracking()
+            .Where(u => u.Id == currentUserId)
+            .Select(u => new { u.FirstName, u.LastName, u.Email, u.ProfilePhotoPath })
+            .FirstOrDefaultAsync();
+
+        if (navUser is not null)
+        {
+            navFullName = $"{navUser.FirstName} {navUser.LastName}".Trim();
+            navEmail = navUser.Email;
+            navProfilePhotoPath = navUser.ProfilePhotoPath;
+            var fn = navUser.FirstName?.Trim() ?? "";
+            var ln = navUser.LastName?.Trim() ?? "";
+            navInitials = ((fn.Length > 0 ? fn[0].ToString() : "") + (ln.Length > 0 ? ln[0].ToString() : "")).ToUpperInvariant();
+        }
+    }
+
+    string RelativeTime(DateTime dt)
+    {
+        var diff = DateTime.UtcNow - dt;
+        if (diff.TotalMinutes < 2) return "ahora";
+        if (diff.TotalHours < 1) return $"hace {(int)diff.TotalMinutes} min";
+        if (diff.TotalDays < 1) return $"hace {(int)diff.TotalHours} h";
+        if (diff.TotalDays < 7) return $"hace {(int)diff.TotalDays} d";
+        return dt.ToString("dd/MM/yyyy");
+    }
+
+    string NotifIcon(NotificationType t) => t switch
+    {
+        NotificationType.ApplicationCvViewed => "eye",
+        NotificationType.ApplicationInProcess => "clock",
+        NotificationType.ApplicationInterview => "calendar-check-2",
+        NotificationType.ApplicationFinalist => "award",
+        NotificationType.ApplicationDiscarded => "x-circle",
+        _ => "bell"
+    };
+
+    string NotifIconColor(NotificationType t) => t switch
+    {
+        NotificationType.ApplicationCvViewed => "text-blue-500",
+        NotificationType.ApplicationInProcess => "text-amber-500",
+        NotificationType.ApplicationInterview => "text-emerald-500",
+        NotificationType.ApplicationFinalist => "text-amber-400",
+        NotificationType.ApplicationDiscarded => "text-stonegray-400",
+        _ => "text-salmon-500"
+    };
+}
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - JobTI</title>
+    <link rel="icon" type="image/png" href="~/favicon.png" asp-append-version="true" />
+    <script type="importmap"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&family=Sora:wght@500;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/tailwind.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/WebAppRazor.styles.css" asp-append-version="true" />
+    <script src="https://cdn.jsdelivr.net/npm/lucide@latest/dist/umd/lucide.min.js"></script>
+</head>
+<body class="flex min-h-screen flex-col bg-stonegray-50 text-stonegray-900 antialiased">
+    <header class="sticky top-0 z-50 border-b border-stonegray-200/80 bg-stonegray-50/90 backdrop-blur">
+        <div data-scroll-progress class="h-0.5 w-0 bg-salmon-500 transition-[width] duration-150 ease-out"></div>
+
+        <nav class="mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-4 py-3 xs:px-5 sm:px-7 lg:px-10 2xl:max-w-[92rem]">
+            <a class="font-heading text-2xl font-extrabold tracking-tight text-salmon-700 xs:text-3xl" asp-area="" asp-page="/Index">JobTI</a>
+
+            <div class="hidden items-center gap-6 md:flex">
+                <a class="text-sm font-bold text-stonegray-700 transition hover:text-salmon-700" asp-area="" asp-page="/Index">Inicio</a>
+
+                @if (!isAuthenticated)
+                {
+                    <a class="text-sm font-bold text-stonegray-700 no-underline transition hover:text-salmon-700 hover:no-underline focus:no-underline" href="/#candidatos">Candidatos</a>
+                    <a class="text-sm font-bold text-stonegray-700 no-underline transition hover:text-salmon-700 hover:no-underline focus:no-underline" href="/#reclutadores">Reclutadores</a>
+                }
+
+                @if (isCandidate)
+                {
+                    <a class="text-sm font-bold text-stonegray-700 transition hover:text-salmon-700" asp-page="/Candidate/Applications">Postulaciones</a>
+                    <a class="text-sm font-bold text-stonegray-700 transition hover:text-salmon-700" asp-page="/Candidate/Resumes">Mis CVs</a>
+                }
+
+                @if (isRecruiter)
+                {
+                    <a class="text-sm font-bold text-stonegray-700 transition hover:text-salmon-700" asp-page="/Recruiter/Offers/Create">Crear oferta</a>
+                    <a class="text-sm font-bold text-stonegray-700 transition hover:text-salmon-700" asp-page="/Recruiter/Offers/Index">Mis ofertas</a>
+                    <a class="text-sm font-bold text-stonegray-700 transition hover:text-salmon-700" asp-page="/Recruiter/Applications">Postulaciones</a>
+                }
+
+                @if (isAdmin)
+                {
+                    <a class="text-sm font-bold text-stonegray-700 transition hover:text-salmon-700" asp-page="/Notifications/Index">Admin</a>
+                }
+
+                <a class="text-sm font-bold text-stonegray-700 transition hover:text-salmon-700" asp-area="" asp-page="/Privacy">Ayuda</a>
+            </div>
+
+            <div class="hidden items-center gap-3 md:flex">
+                @if (!isAuthenticated)
+                {
+                    <a class="rounded-lg border border-salmon-500 px-4 py-2 text-sm font-bold text-salmon-700 transition hover:bg-salmon-50" asp-page="/Auth/Login">Iniciar sesión</a>
+                    <a class="rounded-lg bg-salmon-600 px-4 py-2 text-sm font-bold text-white shadow-glow transition hover:bg-salmon-700" asp-page="/Auth/Register">Crear cuenta</a>
+                }
+                else
+                {
+
+                    <div class="relative" id="notif-dropdown-wrap">
+                        <button type="button" id="notif-bell-btn"
+                                aria-haspopup="true" aria-expanded="false"
+                                class="relative inline-flex items-center gap-2 rounded-lg border border-stonegray-300 px-3 py-2 text-sm font-bold text-stonegray-700 transition hover:border-salmon-300 hover:text-salmon-700">
+                            <i data-lucide="bell" class="h-4 w-4"></i>
+                            Notificaciones
+                            @if (unreadNotifications > 0)
+                            {
+                                <span data-notif-badge class="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-salmon-600 text-[10px] font-extrabold text-white ring-2 ring-stonegray-50">
+                                    @(unreadNotifications > 9 ? "9+" : unreadNotifications.ToString())
+                                </span>
+                            }
+                        </button>
+
+                        <div id="notif-panel"
+                             role="dialog"
+                             aria-label="Notificaciones"
+                             class="invisible absolute right-0 top-full z-50 mt-2 w-[22rem] rounded-xl border border-stonegray-200 bg-white opacity-0 shadow-xl shadow-stonegray-300/20 transition-all duration-200 sm:w-[32rem]">
+                            <div class="flex items-center justify-between border-b border-stonegray-100 px-4 py-3">
+                                <h3 class="font-extrabold text-stonegray-900">Notificaciones</h3>
+                                @if (unreadNotifications > 0)
+                                {
+                                    <form method="post" asp-page="/Notifications/Index" asp-page-handler="MarkAllRead">
+                                        <button type="submit" class="text-xs font-bold text-salmon-700 transition hover:text-salmon-800">Marcar todas leídas</button>
+                                    </form>
+                                }
+                            </div>
+
+                            <div class="max-h-[30rem] divide-y divide-stonegray-50 overflow-y-auto">
+                                @if (recentNotifications.Count == 0)
+                                {
+                                    <div class="flex flex-col items-center gap-2 px-4 py-8 text-center">
+                                        <i data-lucide="bell-off" class="h-8 w-8 text-stonegray-300"></i>
+                                        <p class="text-sm font-semibold text-stonegray-500">No tienes notificaciones por ahora.</p>
+                                    </div>
+                                }
+                                @foreach (var n in recentNotifications)
+                                {
+                                    <div class="flex gap-3 px-4 py-3 @(n.IsRead ? "" : "bg-salmon-50/60") transition hover:bg-stonegray-50">
+                                        <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full @(n.IsRead ? "bg-stonegray-100" : "bg-salmon-100")">
+                                            <i data-lucide="@NotifIcon(n.Type)" class="h-4 w-4 @(n.IsRead ? "text-stonegray-400" : NotifIconColor(n.Type))"></i>
+                                        </div>
+                                        <div class="min-w-0 flex-1">
+                                            <p class="line-clamp-1 text-sm font-extrabold leading-tight text-stonegray-900">@n.Title</p>
+                                            <p class="mt-0.5 line-clamp-2 text-sm font-semibold text-stonegray-500">@n.Message</p>
+                                            <p class="mt-1 text-xs text-stonegray-400">@RelativeTime(n.Created)</p>
+                                            @if (!n.IsRead)
+                                            {
+                                                <form method="post" asp-page="/Notifications/Index" asp-page-handler="MarkRead" class="mt-1.5">
+                                                    <input type="hidden" name="notificationId" value="@n.Id" />
+                                                    <button type="submit" class="inline-flex items-center gap-1 text-xs font-bold text-salmon-700 transition hover:text-salmon-900">
+                                                        <i data-lucide="check" class="h-3 w-3"></i>
+                                                        Marcar leída
+                                                    </button>
+                                                </form>
+                                            }
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+
+                            <div class="border-t border-stonegray-100 px-4 py-3 text-center">
+                                <a asp-page="/Notifications/Index" class="text-sm font-bold text-salmon-700 transition hover:text-salmon-800">
+                                    Ver todas las notificaciones →
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="relative" id="profile-dropdown-wrap">
+                        <button type="button" id="profile-btn"
+                                aria-haspopup="true" aria-expanded="false"
+                                class="inline-flex items-center gap-2 rounded-lg border border-stonegray-300 px-3 py-2 text-sm font-bold text-stonegray-700 transition hover:border-salmon-300 hover:text-salmon-700">
+                            <i data-lucide="user" class="h-4 w-4"></i>
+                            Mi perfil
+                        </button>
+
+                        <div id="profile-panel"
+                             role="dialog"
+                             aria-label="Vista previa del perfil"
+                             class="invisible absolute right-0 top-full z-50 mt-2 w-80 rounded-xl border border-stonegray-200 bg-white opacity-0 shadow-xl shadow-stonegray-300/20 transition-all duration-200 sm:w-[26rem]">
+                            <div class="flex items-center gap-3 p-4">
+                                @if (!string.IsNullOrWhiteSpace(navProfilePhotoPath))
+                                {
+                                    <img src="@navProfilePhotoPath" alt="Foto de perfil"
+                                         class="h-14 w-14 shrink-0 rounded-full object-cover ring-2 ring-salmon-300 ring-offset-2" />
+                                }
+                                else
+                                {
+                                    <div class="flex h-14 w-14 shrink-0 select-none items-center justify-center rounded-full bg-salmon-100 text-xl font-extrabold text-salmon-600 ring-2 ring-salmon-300 ring-offset-2">
+                                        @(string.IsNullOrEmpty(navInitials) ? "?" : navInitials)
+                                    </div>
+                                }
+                                <div class="min-w-0">
+                                    <p class="truncate font-extrabold text-stonegray-900 sm:text-lg">@navFullName</p>
+                                    <p class="truncate text-sm font-semibold text-stonegray-500">@navEmail</p>
+                                    <span class="mt-1 inline-block rounded-full bg-stonegray-100 px-2 py-0.5 text-xs font-bold text-stonegray-600">
+                                        @(isCandidate ? "Candidato" : isRecruiter ? "Reclutador" : "Admin")
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="border-t border-stonegray-100 p-2">
+                                <a asp-page="/Profile/Index" class="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-bold text-stonegray-700 transition hover:bg-salmon-50 hover:text-salmon-700">
+                                    <i data-lucide="user-pen" class="h-4 w-4"></i>
+                                    Ver perfil completo
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <form method="post" asp-page="/Auth/Logout">
+                        <button type="submit" class="rounded-lg bg-stonegray-800 px-4 py-2 text-sm font-bold text-white transition hover:bg-stonegray-900">Salir</button>
+                    </form>
+                }
+            </div>
+
+            <button
+                type="button"
+                data-nav-toggle
+                aria-controls="mobile-nav"
+                aria-expanded="false"
+                class="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-stonegray-300 text-stonegray-700 transition hover:border-salmon-300 hover:text-salmon-700 md:hidden">
+                <span class="sr-only">Abrir menú</span>
+                <span class="flex flex-col gap-1.5">
+                    <span class="block h-0.5 w-5 bg-current"></span>
+                    <span class="block h-0.5 w-5 bg-current"></span>
+                    <span class="block h-0.5 w-5 bg-current"></span>
+                </span>
+            </button>
+        </nav>
+
+        <div id="mobile-nav" data-mobile-nav class="invisible max-h-0 overflow-hidden opacity-0 transition-all duration-300 ease-out md:hidden">
+            <div class="mx-auto w-full max-w-7xl px-4 pb-4 xs:px-5 sm:px-7 lg:px-10 2xl:max-w-[92rem]">
+                <div class="space-y-4 rounded-xl border border-stonegray-200 bg-white p-4 shadow-lg shadow-stonegray-300/20">
+                    <div class="space-y-1">
+                        <a data-nav-close class="block rounded-lg px-3 py-2 text-sm font-bold text-stonegray-700 transition hover:bg-salmon-50 hover:text-salmon-700" asp-area="" asp-page="/Index">Inicio</a>
+
+                        @if (!isAuthenticated)
+                        {
+                            <a data-nav-close class="block rounded-lg px-3 py-2 text-sm font-bold text-stonegray-700 transition hover:bg-salmon-50 hover:text-salmon-700" href="/#candidatos">Candidatos</a>
+                            <a data-nav-close class="block rounded-lg px-3 py-2 text-sm font-bold text-stonegray-700 transition hover:bg-salmon-50 hover:text-salmon-700" href="/#reclutadores">Reclutadores</a>
+                        }
+
+                        @if (isCandidate)
+                        {
+                            <a data-nav-close class="block rounded-lg px-3 py-2 text-sm font-bold text-stonegray-700 transition hover:bg-salmon-50 hover:text-salmon-700" asp-page="/Candidate/Applications">Postulaciones</a>
+                            <a data-nav-close class="block rounded-lg px-3 py-2 text-sm font-bold text-stonegray-700 transition hover:bg-salmon-50 hover:text-salmon-700" asp-page="/Candidate/Resumes">Mis CVs</a>
+                        }
+
+                        @if (isRecruiter)
+                        {
+                            <a data-nav-close class="block rounded-lg px-3 py-2 text-sm font-bold text-stonegray-700 transition hover:bg-salmon-50 hover:text-salmon-700" asp-page="/Recruiter/Offers/Create">Crear oferta</a>
+                            <a data-nav-close class="block rounded-lg px-3 py-2 text-sm font-bold text-stonegray-700 transition hover:bg-salmon-50 hover:text-salmon-700" asp-page="/Recruiter/Offers/Index">Mis ofertas</a>
+                            <a data-nav-close class="block rounded-lg px-3 py-2 text-sm font-bold text-stonegray-700 transition hover:bg-salmon-50 hover:text-salmon-700" asp-page="/Recruiter/Applications">Postulaciones</a>
+                        }
+
+                        @if (isAdmin)
+                        {
+                            <a data-nav-close class="block rounded-lg px-3 py-2 text-sm font-bold text-stonegray-700 transition hover:bg-salmon-50 hover:text-salmon-700" asp-page="/Notifications/Index">Admin</a>
+                        }
+
+                        <a data-nav-close class="block rounded-lg px-3 py-2 text-sm font-bold text-stonegray-700 transition hover:bg-salmon-50 hover:text-salmon-700" asp-area="" asp-page="/Privacy">Ayuda</a>
+                    </div>
+
+                    <div class="border-t border-stonegray-100 pt-4">
+                        @if (!isAuthenticated)
+                        {
+                            <div class="grid gap-2 xs:grid-cols-2">
+                                <a data-nav-close class="rounded-lg border border-salmon-500 px-4 py-2 text-center text-sm font-bold text-salmon-700 transition hover:bg-salmon-50" asp-page="/Auth/Login">Iniciar sesión</a>
+                                <a data-nav-close class="rounded-lg bg-salmon-600 px-4 py-2 text-center text-sm font-bold text-white shadow-glow transition hover:bg-salmon-700" asp-page="/Auth/Register">Crear cuenta</a>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="space-y-2">
+                                <a data-nav-close class="flex items-center gap-2 w-full rounded-lg border border-stonegray-300 px-3 py-2 text-sm font-bold text-stonegray-700 transition hover:border-salmon-300 hover:text-salmon-700" asp-page="/Profile/Index">
+                                    <i data-lucide="user" class="h-4 w-4"></i>
+                                    Mi perfil
+                                </a>
+
+                                <a data-nav-close class="inline-flex w-full items-center justify-between gap-2 rounded-lg border border-stonegray-300 px-3 py-2 text-sm font-bold text-stonegray-700 transition hover:border-salmon-300 hover:text-salmon-700" asp-page="/Notifications/Index">
+                                    <span class="flex items-center gap-2">
+                                        <i data-lucide="bell" class="h-4 w-4"></i>
+                                        Notificaciones
+                                    </span>
+                                    @if (unreadNotifications > 0)
+                                    {
+                                        <span class="rounded-md bg-salmon-600 px-2 py-0.5 text-xs text-white">@unreadNotifications</span>
+                                    }
+                                </a>
+
+                                <p class="truncate px-1 text-sm font-bold text-stonegray-700">@User.Identity?.Name</p>
+
+                                <form method="post" asp-page="/Auth/Logout" class="w-full">
+                                    <button type="submit" class="w-full rounded-lg bg-stonegray-800 px-4 py-2 text-sm font-bold text-white transition hover:bg-stonegray-900">Salir</button>
+                                </form>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="flex-grow">
+        <main role="main" class="mx-auto w-full max-w-7xl px-4 py-8 xs:px-5 sm:px-7 sm:py-12 lg:px-10 lg:py-14 2xl:max-w-[92rem]">
+            @RenderBody()
+        </main>
+    </div>
+
+    <footer class="border-t border-stonegray-200 bg-stonegray-100/70">
+        <div class="mx-auto flex w-full max-w-7xl flex-col gap-3 px-4 py-5 text-sm text-stonegray-600 xs:px-5 sm:flex-row sm:items-center sm:justify-between sm:px-7 lg:px-10 2xl:max-w-[92rem]">
+            <p class="font-semibold">&copy; 2026 JobTI. Transparencia para el empleo TI.</p>
+            <a class="font-semibold text-salmon-700 transition hover:text-salmon-800" asp-area="" asp-page="/Privacy">Política de privacidad</a>
+        </div>
+    </footer>
+
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    <script>if (typeof lucide !== 'undefined') lucide.createIcons();</script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
